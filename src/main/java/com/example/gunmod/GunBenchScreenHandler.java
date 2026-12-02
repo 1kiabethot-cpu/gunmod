@@ -17,10 +17,14 @@ public class GunBenchScreenHandler extends ScreenHandler {
         super(ModContent.GUN_BENCH_HANDLER, syncId);
     }
 
+    private static boolean isGun(ItemStack s) {
+        return s.getItem() instanceof AutomaticRifleItem || s.getItem() instanceof ShotgunItem;
+    }
+
     @Override
     public boolean onButtonClick(PlayerEntity player, int id) {
         ItemStack gun = player.getMainHandStack();
-        if (!(gun.getItem() instanceof AutomaticRifleItem)) return false;
+        if (!isGun(gun)) return false;
 
         int[] cols = readColors(gun);
         if (id >= 0 && id < PAINT_COUNT) {

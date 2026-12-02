@@ -29,6 +29,10 @@ public final class ModContent {
     public static final Item MAGAZINE = registerItem("magazine", Item::new,
         new Item.Settings().maxCount(16));
 
+    public static final Item SHELL_RED = registerItem("shell_red", Item::new, new Item.Settings());
+    public static final Item SHELL_GREEN = registerItem("shell_green", Item::new, new Item.Settings());
+    public static final Item SHELL_FIRE = registerItem("shell_fire", Item::new, new Item.Settings());
+
     public static final Item AK = registerItem("ak", AutomaticRifleItem::new,
         new Item.Settings()
             .maxCount(1)
@@ -36,6 +40,15 @@ public final class ModContent {
             .component(DataComponentTypes.CUSTOM_MODEL_DATA,
                 new CustomModelDataComponent(List.of(), List.of(), List.of(),
                     List.of(GunColors.PAINT[0], GunColors.METAL[0]))));
+
+    public static final Item SHOTGUN = registerItem("shotgun", ShotgunItem::new,
+        new Item.Settings()
+            .maxCount(1)
+            .maxDamage(ShotgunItem.MAG)
+            .component(DataComponentTypes.DAMAGE, ShotgunItem.MAG) // спочатку порожній
+            .component(DataComponentTypes.CUSTOM_MODEL_DATA,
+                new CustomModelDataComponent(List.of(), List.of(), List.of(),
+                    List.of(0xC27A52, 0x6E7F96))));
 
     public static final ScreenHandlerType<GunBenchScreenHandler> GUN_BENCH_HANDLER =
         Registry.register(Registries.SCREEN_HANDLER, GunMod.id("gun_bench"),
@@ -62,6 +75,10 @@ public final class ModContent {
                 .entries((ctx, entries) -> {
                     entries.add(AK);
                     entries.add(MAGAZINE);
+                    entries.add(SHOTGUN);
+                    entries.add(SHELL_RED);
+                    entries.add(SHELL_GREEN);
+                    entries.add(SHELL_FIRE);
                     entries.add(GUN_BENCH_ITEM);
                 })
                 .build());

@@ -1,7 +1,6 @@
 package com.example.gunmod;
 
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -12,12 +11,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 
 public class AutomaticRifleItem extends Item {
@@ -101,31 +95,18 @@ public class AutomaticRifleItem extends Item {
     }
 
     private void shoot(ServerWorld world, PlayerEntity player) {
-        Vec3d start = player.getEyePos();
         Vec3d dir = player.getRotationVec(1.0f);
-        Vec3d end = start.add(dir.multiply(RANGE));
+        Ballistics.Hit hit = Ballistics.trace(world, player, dir, RANGE);
 
-        BlockHitResult blockHit = world.raycast(new RaycastContext(start, end,
-            RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
-        Vec3d limit = blockHit.getType() == HitResult.Type.MISS ? end : blockHit.getPos();
-
-        Box box = player.getBoundingBox().stretch(dir.multiply(RANGE)).expand(1.0);
-        EntityHitResult hit = ProjectileUtil.raycast(player, start, limit, box,
-            e -> !e.isSpectator() && e.canHit(), RANGE * RANGE);
-
-        Vec3d impact = limit;
-        if (hit != null) {
-            impact = hit.getPos();
-            hit.getEntity().damage(world, world.getDamageSources().playerAttack(player), DAMAGE);
+        if (hit.entity() != null) {
+            hit.entity().timeUntilRegen = 0; // щоб чергу не блокував "імунітет" після удару
+            hit.entity().damage(world, world.getDamageSources().playerAttack(player), DAMAGE);
         }
 
-        Vec3d muzzle = start.add(dir.multiply(1.2));
-        double len = muzzle.distanceTo(impact);
-        for (double d = 0; d < len; d += 2.0) {
-            Vec3d p = muzzle.add(dir.multiply(d));
-            world.spawnParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        }
-        world.spawnParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y - 0.1, muzzle.z, 2, 0.02, 0.02, 0.02, 0.0);
+        Vec3d muzzle = Ballistics.muzzle(player, dir);
+        Ballistics.tracer(world, muzzle, hit.impact(), ParticleTypes.CRIT, 2.0);
+        Ballistics.muzzleFlash(world, muzzle, dir, 0);
+        Ballistics.impact(world, hit);
         world.playSound(null, player.getX(), player.getY(), player.getZ(),
             SoundEvents.ENTITY_FIREWORK_ROCKET_BLAST, SoundCategory.PLAYERS, 1.0f, 1.7f);
     }
