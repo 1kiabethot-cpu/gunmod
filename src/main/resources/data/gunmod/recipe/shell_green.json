@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["minecraft:gunpowder", "minecraft:iron_nugget", "minecraft:spider_eye"],
+  "result": { "id": "gunmod:shell_green", "count": 4 }
+}
