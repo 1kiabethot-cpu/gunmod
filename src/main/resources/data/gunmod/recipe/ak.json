@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["IIB", "PPI", "P  "],
+  "key": { "I": "minecraft:iron_ingot", "B": "minecraft:iron_block", "P": "#minecraft:planks" },
+  "result": { "id": "gunmod:ak", "count": 1 }
+}
