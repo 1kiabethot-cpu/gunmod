@@ -1,0 +1,8 @@
+{
+  "item.gunmod.ak": "Автомат",
+  "item.gunmod.magazine": "Магазин до автомата",
+  "block.gunmod.gun_bench": "Зброярський стіл",
+  "container.gunmod.gun_bench": "Зброярський стіл",
+  "gui.gunmod.paint": "Покраска",
+  "gui.gunmod.metal": "Матеріал металу"
+}
