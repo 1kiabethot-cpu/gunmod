@@ -3,21 +3,22 @@ package com.example.gunmod;
 import java.util.List;
 import java.util.function.Function;
 
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
-import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.CustomModelDataComponent;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.resource.featuretoggle.FeatureFlags;
 import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.text.Text;
 
 public final class ModContent {
     public static final Block GUN_BENCH = registerBlock("gun_bench", GunBenchBlock::new);
@@ -53,11 +54,17 @@ public final class ModContent {
     }
 
     public static void init() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(e -> {
-            e.add(AK);
-            e.add(MAGAZINE);
-        });
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(e -> e.add(GUN_BENCH_ITEM));
+        Registry.register(Registries.ITEM_GROUP,
+            RegistryKey.of(RegistryKeys.ITEM_GROUP, GunMod.id("gunmod")),
+            FabricItemGroup.builder()
+                .icon(() -> new ItemStack(AK))
+                .displayName(Text.translatable("itemGroup.gunmod"))
+                .entries((ctx, entries) -> {
+                    entries.add(AK);
+                    entries.add(MAGAZINE);
+                    entries.add(GUN_BENCH_ITEM);
+                })
+                .build());
     }
 
     private ModContent() {}
