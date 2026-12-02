@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "gunmod",
+  "version": "${version}",
+  "name": "Gun Mod",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.gunmod.GunMod"],
+    "client": ["com.example.gunmod.GunModClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
