@@ -1,4 +1,4 @@
 {
   "parent": "minecraft:item/handheld",
-  "textures": { "layer0": "minecraft:item/iron_hoe" }
+  "textures": { "layer0": "gunmod:item/ak_wood", "layer1": "gunmod:item/ak_metal" }
 }
