@@ -1,0 +1,8 @@
+{
+  "item.gunmod.ak": "Assault Rifle",
+  "item.gunmod.magazine": "Rifle Magazine",
+  "block.gunmod.gun_bench": "Gun Workbench",
+  "container.gunmod.gun_bench": "Gun Workbench",
+  "gui.gunmod.paint": "Paint",
+  "gui.gunmod.metal": "Metal"
+}
