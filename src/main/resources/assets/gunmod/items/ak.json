@@ -1,4 +1,10 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": { "layer0": "minecraft:item/iron_hoe" }
+  "model": {
+    "type": "minecraft:model",
+    "model": "gunmod:item/ak",
+    "tints": [
+      { "type": "minecraft:custom_model_data", "index": 0, "default": 7291938 },
+      { "type": "minecraft:custom_model_data", "index": 1, "default": 4870748 }
+    ]
+  }
 }
