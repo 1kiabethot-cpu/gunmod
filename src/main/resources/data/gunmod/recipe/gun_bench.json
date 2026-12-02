@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["III", "PSP", "PPP"],
+  "key": { "I": "minecraft:iron_ingot", "P": "#minecraft:planks", "S": "minecraft:smithing_table" },
+  "result": { "id": "gunmod:gun_bench", "count": 1 }
+}
