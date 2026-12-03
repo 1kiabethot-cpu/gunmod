@@ -72,6 +72,17 @@ def draw_ak():
     metal.rect(39.5, 21.6, 46, 24, 235)                    # barrel
     metal.rect(40.6, 16.6, 42.4, 24, 215)                  # gas block + front sight
     metal.rect(44, 20.6, 46, 25, 200)                      # muzzle device
+    # detail: heat-shield vents, receiver rivets/panel line, stock grain, magazine ribs
+    for vx in (31.5, 33.2, 34.9, 36.6, 38.3):
+        metal.d.rectangle([vx*SS, 17.8*SS, (vx+0.7)*SS, 18.5*SS], fill=shade(255, 0.35))
+    for rx in (18.5, 21.5, 26):
+        metal.d.ellipse([rx*SS, 22*SS, (rx+0.8)*SS, 22.8*SS], fill=shade(255, 0.45))
+    metal.d.line([(16*SS, 24.2*SS), (30*SS, 24.2*SS)], fill=shade(255, 0.5), width=2)
+    metal.rect(22, 20.4, 24.4, 21.4, 170)                  # ejection port
+    for gy in (22.5, 24, 25.5, 27):
+        wood.d.line([(4*SS, gy*SS), (15*SS, (gy+1.5)*SS)], fill=shade(255, 0.78), width=1)
+    for my in (30.5, 32, 33.5, 35):
+        metal.d.line([((my-3.2)*SS, (my-0.3)*SS), ((my-1)*SS, (my+0.4)*SS)], fill=shade(255, 0.5), width=2)
     return wood.finish(), metal.finish()
 
 def rotate_pair(a, b):
@@ -144,6 +155,10 @@ for i, el in enumerate(model["elements"]):
                 edge = 0.82 if (x in (xa, xb-1) or y in (ya, yb-1)) and (xb-xa > 3 and yb-ya > 3) else 1.0
                 if i in WOOD_ELEMENTS and (x // 3) % 2 == 0 and i == 1: edge *= 0.85   # forend ribs
                 ap[x, y] = tuple(min(255, int(c*k*n*edge)) for c in base) + (255,)
+                if i not in WOOD_ELEMENTS and (x*7 + y*13) % 29 == 0 and xb-xa > 2: # rivets/vents
+                    ap[x, y] = tuple(int(c*k*0.55) for c in base) + (255,)
+                if i in WOOD_ELEMENTS and (y % 5 == 0) and xb-xa > 3:             # wood grain
+                    ap[x, y] = tuple(int(c*k*0.82) for c in base) + (255,)
 save(atlas, "shotgun")
 
 # make the 3D shotgun model bright in inventory
