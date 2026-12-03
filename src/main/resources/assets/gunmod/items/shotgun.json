@@ -1,1 +1,58 @@
-{ "model": { "type": "minecraft:model", "model": "gunmod:item/shotgun" } }
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui",
+     "fixed",
+     "ground"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "gunmod:item/shotgun_icon"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:range_dispatch",
+   "property": "minecraft:cooldown",
+   "scale": 1.0,
+   "fallback": {
+    "type": "minecraft:model",
+    "model": "gunmod:item/shotgun3d"
+   },
+   "entries": [
+    {
+     "threshold": 0.05,
+     "model": {
+      "type": "minecraft:model",
+      "model": "gunmod:item/shotgun3d_f4"
+     }
+    },
+    {
+     "threshold": 0.3,
+     "model": {
+      "type": "minecraft:model",
+      "model": "gunmod:item/shotgun3d_f3"
+     }
+    },
+    {
+     "threshold": 0.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "gunmod:item/shotgun3d_f2"
+     }
+    },
+    {
+     "threshold": 0.75,
+     "model": {
+      "type": "minecraft:model",
+      "model": "gunmod:item/shotgun3d_f1"
+     }
+    }
+   ]
+  }
+ }
+}
