@@ -10,6 +10,7 @@ jobs:
           python-version: "3.12"
       - run: pip install pillow
       - run: python tools/make_textures.py
+      - run: python tools/make_shotgun_model.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
