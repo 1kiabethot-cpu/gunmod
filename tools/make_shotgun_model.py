@@ -44,13 +44,22 @@ def elements(pump_dz=0.0, shell_off=(0, 0, 0)):
         out.append(el)
     return out
 
-BASE = json.load(open(os.path.join(A, "models", "item", "shotgun.json")))["display"]
+BASE = {
+    # first person: muzzle near screen centre, barrel running down-right (tuned against the author's reference screenshot)
+    "firstperson_righthand": {"rotation": [-3.55, 3.43, 0], "translation": [-6.8, 6.2, 1.58], "scale": [0.7, 0.7, 0.7]},
+    "firstperson_lefthand":  {"rotation": [-3.55, 3.43, 0], "translation": [-6.8, 6.2, 1.58], "scale": [0.7, 0.7, 0.7]},
+    # third person: barrel pointing forward from the hand (the game mirrors the left hand itself)
+    "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [0, 1, 0], "scale": [0.5, 0.5, 0.5]},
+    "thirdperson_lefthand":  {"rotation": [0, 90, 0], "translation": [0, 1, 0], "scale": [0.5, 0.5, 0.5]},
+    "gui": {"rotation": [0, -90, 0], "translation": [0, 0, 0], "scale": [0.7, 0.7, 0.7]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+    "fixed": {"rotation": [0, -90, 0], "translation": [0, 0, 0], "scale": [0.7, 0.7, 0.7]},
+}
 def disp(pos=(0, 0, 0), rot=(0, 0, 0)):
     d = json.loads(json.dumps(BASE))
     for key in ("firstperson_righthand", "firstperson_lefthand", "thirdperson_righthand", "thirdperson_lefthand"):
         d[key]["rotation"] = [d[key]["rotation"][i] + rot[i] for i in range(3)]
         d[key]["translation"] = [d[key]["translation"][i] + pos[i]*S for i in range(3)]
-        d[key]["scale"] = [v*0.72 for v in d[key]["scale"]]
     return d
 
 def interp(kfs, t):
