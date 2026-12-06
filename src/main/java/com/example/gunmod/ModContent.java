@@ -1,6 +1,8 @@
 package com.example.gunmod;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -50,6 +52,21 @@ public final class ModContent {
                 new CustomModelDataComponent(List.of(), List.of(), List.of(),
                     List.of(0xC27A52, 0x6E7F96))));
 
+    public static final Item AMMO_ROCKET = registerItem("ammo_rocket", Item::new,
+        new Item.Settings().maxCount(16));
+
+    public static final Map<String, Item> GUNS = new LinkedHashMap<>();
+    static {
+        for (GunSpecs.Spec sp : GunSpecs.ALL) {
+            GUNS.put(sp.id(), registerItem(sp.id(), st -> new GunItem(st, sp),
+                new Item.Settings()
+                    .maxCount(1)
+                    .maxDamage(sp.capacity())
+                    .component(DataComponentTypes.DAMAGE,
+                        sp.kind() == GunSpecs.Kind.DISPOSABLE ? 0 : sp.capacity())));
+        }
+    }
+
     public static final ScreenHandlerType<GunBenchScreenHandler> GUN_BENCH_HANDLER =
         Registry.register(Registries.SCREEN_HANDLER, GunMod.id("gun_bench"),
             new ScreenHandlerType<>(GunBenchScreenHandler::new, FeatureFlags.VANILLA_FEATURES));
@@ -79,6 +96,8 @@ public final class ModContent {
                     entries.add(SHELL_RED);
                     entries.add(SHELL_GREEN);
                     entries.add(SHELL_FIRE);
+                    entries.add(AMMO_ROCKET);
+                    for (Item gun : GUNS.values()) entries.add(gun);
                     entries.add(GUN_BENCH_ITEM);
                 })
                 .build());
