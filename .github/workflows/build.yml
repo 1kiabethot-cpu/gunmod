@@ -11,6 +11,7 @@ jobs:
       - run: pip install pillow
       - run: python tools/make_textures.py
       - run: python tools/make_shotgun_model.py
+      - run: python tools/make_guns.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
