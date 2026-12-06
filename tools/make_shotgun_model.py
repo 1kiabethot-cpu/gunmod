@@ -16,7 +16,8 @@ open(os.path.join(A, "textures", "item", "shotgun_icon.png"), "wb").write(base64
 json.dump({"parent": "minecraft:item/handheld", "textures": {"layer0": "gunmod:item/shotgun_icon"}},
           open(os.path.join(A, "models", "item", "shotgun_icon.json"), "w"), indent=1)
 akp = os.path.join(A, "items", "ak.json")
-open(akp, "w").write(open(akp).read().replace("7291938", "9325112").replace("4869980", "5661294"))
+_t = open(akp).read().replace("7291938", "9325112").replace("4869980", "5661294")
+if _t.strip(): open(akp, "w").write(_t)
 
 S = 0.4                       # Blockbench model is 74 units long -> scale to fit a block
 OX, OY, OZ = 8.0, 4.3, 11.0
