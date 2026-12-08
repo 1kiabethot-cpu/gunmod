@@ -55,6 +55,14 @@ public final class ModContent {
     public static final Item AMMO_ROCKET = registerItem("ammo_rocket", Item::new,
         new Item.Settings().maxCount(16));
 
+    public static final Item TABLET = registerItem("tablet", Item::new, new Item.Settings().maxCount(1));
+    public static final Map<String, Item> DRONES = new LinkedHashMap<>();
+    static {
+        for (String d : new String[] {"drone_sun_octa", "drone_octopus", "drone_sting", "drone_merops"}) {
+            DRONES.put(d, registerItem(d, Item::new, new Item.Settings().maxCount(1)));
+        }
+    }
+
     public static final Map<String, Item> GUNS = new LinkedHashMap<>();
     static {
         for (GunSpecs.Spec sp : GunSpecs.ALL) {
@@ -98,6 +106,8 @@ public final class ModContent {
                     entries.add(SHELL_RED);
                     entries.add(SHELL_GREEN);
                     entries.add(SHELL_FIRE);
+                    entries.add(TABLET);
+                    for (Item dr : DRONES.values()) entries.add(dr);
                     entries.add(AMMO_ROCKET);
                     for (Item gun : GUNS.values()) entries.add(gun);
                     entries.add(GUN_BENCH_ITEM);
