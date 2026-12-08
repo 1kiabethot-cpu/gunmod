@@ -20,6 +20,15 @@ public class GunModClient implements ClientModInitializer {
     public void onInitializeClient() {
         HandledScreens.register(ModContent.GUN_BENCH_HANDLER, GunBenchScreen::new);
 
+        // ПКМ планшетом - відкрити меню планшета
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (world.isClient && player.getStackInHand(hand).isOf(ModContent.TABLET)) {
+                MinecraftClient.getInstance().setScreen(new TabletScreen());
+                return net.minecraft.util.ActionResult.SUCCESS;
+            }
+            return net.minecraft.util.ActionResult.PASS;
+        });
+
         reloadKey = KeyBindingHelper.registerKeyBinding(
             new KeyBinding("key.gunmod.reload", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.gunmod"));
 

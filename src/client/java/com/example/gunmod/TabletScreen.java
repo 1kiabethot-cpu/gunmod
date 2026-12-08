@@ -1,0 +1,103 @@
+package com.example.gunmod;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+
+/** Меню планшета: головний екран із додатками. Дрони - окремий додаток (керування буде додано далі). */
+public class TabletScreen extends Screen {
+    private record App(String name, int color, String letter, String info) {}
+
+    private static final App[] APPS = {
+        new App("Дрони", 0xFF2E7D32, "Д", "Список дронів поруч. Поставте дрон на землю - він підключиться."),
+        new App("Камера", 0xFF1565C0, "К", "Зображення з камери дрона (скоро)."),
+        new App("Карта", 0xFF6D4C41, "М", "Карта та позначки цілей (скоро)."),
+        new App("Зв'язок", 0xFF6A1B9A, "З", "Канали зв'язку та частоти (скоро)."),
+        new App("Цілі", 0xFFC62828, "Ц", "Захоплення цілей для дрона-камікадзе (скоро)."),
+        new App("Налаштування", 0xFF455A64, "Н", "Яскравість, мова, чутливість керування (скоро)."),
+    };
+    private static final String[] DRONES = {"P1 Sun Octa", "Octopus-100", "Sting", "Merops"};
+
+    private int open = -1; // -1 - головний екран
+
+    public TabletScreen() {
+        super(Text.literal("Тактичний планшет"));
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+
+    private int px() { return (width - 260) / 2; }
+    private int py() { return (height - 170) / 2; }
+    private int appX(int i) { return px() + 20 + (i % 3) * 78; }
+    private int appY(int i) { return py() + 48 + (i / 3) * 62; }
+
+    @Override
+    public void render(DrawContext ctx, int mx, int my, float delta) {
+        ctx.fill(0, 0, width, height, 0x99000000);
+        int x = px(), y = py();
+        ctx.fill(x - 6, y - 6, x + 266, y + 176, 0xFF111418);
+        ctx.fill(x - 4, y - 4, x + 264, y + 174, 0xFF2A2F36);
+        ctx.fill(x, y, x + 260, y + 170, 0xFF0B1E2D);
+        // рядок стану
+        ctx.fill(x, y, x + 260, y + 14, 0xFF081521);
+        long t = client != null && client.world != null ? client.world.getTimeOfDay() : 0;
+        int h = (int) ((t / 1000 + 6) % 24), m = (int) ((t % 1000) * 60 / 1000);
+        ctx.drawText(textRenderer, Text.literal(String.format("%02d:%02d", h, m)), x + 6, y + 3, 0xFFFFFFFF, false);
+        ctx.drawText(textRenderer, Text.literal("▂▄▆ 100%"), x + 200, y + 3, 0xFF7CFC9A, false);
+
+        if (open < 0) {
+            ctx.drawText(textRenderer, Text.literal("Тактичний планшет"), x + 8, y + 22, 0xFFFFC832, false);
+            for (int i = 0; i < APPS.length; i++) {
+                int ax = appX(i), ay = appY(i);
+                boolean hov = mx >= ax && mx < ax + 40 && my >= ay && my < ay + 40;
+                ctx.fill(ax - 2, ay - 2, ax + 42, ay + 42, hov ? 0xFFFFC832 : 0x00000000);
+                ctx.fill(ax, ay, ax + 40, ay + 40, APPS[i].color());
+                ctx.fill(ax + 1, ay + 1, ax + 39, ay + 5, 0x33FFFFFF);
+                ctx.drawText(textRenderer, Text.literal(APPS[i].letter()), ax + 17, ay + 16, 0xFFFFFFFF, false);
+                String nm = APPS[i].name();
+                ctx.drawText(textRenderer, Text.literal(nm), ax + 20 - textRenderer.getWidth(nm) / 2, ay + 46, 0xFFFFFFFF, false);
+            }
+        } else {
+            App a = APPS[open];
+            ctx.fill(x, y + 14, x + 260, y + 34, a.color());
+            ctx.drawText(textRenderer, Text.literal("◀ " + a.name()), x + 8, y + 20, 0xFFFFFFFF, false);
+            ctx.drawText(textRenderer, Text.literal(a.info()), x + 8, y + 42, 0xFFCCCCCC, false);
+            if (open == 0) {
+                for (int i = 0; i < DRONES.length; i++) {
+                    int ry = y + 62 + i * 24;
+                    ctx.fill(x + 8, ry, x + 252, ry + 20, 0xFF14293A);
+                    ctx.drawText(textRenderer, Text.literal(DRONES[i]), x + 14, ry + 6, 0xFFFFFFFF, false);
+                    ctx.drawText(textRenderer, Text.literal("● немає зв'язку"), x + 160, ry + 6, 0xFFFF5252, false);
+                }
+            }
+        }
+        // кнопка "Головна"
+        boolean hh = mx >= x + 110 && mx < x + 150 && my >= y + 156 && my < y + 168;
+        ctx.fill(x + 110, y + 156, x + 150, y + 168, hh ? 0xFF3A4A5A : 0xFF1B2A38);
+        ctx.drawText(textRenderer, Text.literal("Головна"), x + 114, y + 159, 0xFFFFFFFF, false);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        int x = px(), y = py();
+        if (mx >= x + 110 && mx < x + 150 && my >= y + 156 && my < y + 168) {
+            open = -1;
+            return true;
+        }
+        if (open < 0) {
+            for (int i = 0; i < APPS.length; i++) {
+                if (mx >= appX(i) && mx < appX(i) + 40 && my >= appY(i) && my < appY(i) + 40) {
+                    open = i;
+                    return true;
+                }
+            }
+        } else if (my >= y + 14 && my < y + 34 && mx >= x && mx < x + 80) {
+            open = -1;
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+}
