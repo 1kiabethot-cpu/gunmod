@@ -84,6 +84,8 @@ public final class ModContent {
     }
 
     public static void init() {
+        Turrets.init();
+        GunControls.init();
         Registry.register(Registries.ITEM_GROUP,
             RegistryKey.of(RegistryKeys.ITEM_GROUP, GunMod.id("gunmod")),
             FabricItemGroup.builder()

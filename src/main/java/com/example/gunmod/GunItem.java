@@ -9,6 +9,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemUsageContext;
 import net.minecraft.item.consume.UseAction;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.particle.ParticleTypes;
@@ -74,48 +75,18 @@ public class GunItem extends Item {
         } else {
             tooltip.add(Text.literal("● Розряджено: 0 / " + cap).formatted(Formatting.RED));
         }
-        tooltip.add(line("Калібр", spec.caliber()));
-        tooltip.add(line("Країна", spec.country() + ", " + spec.years()));
-        tooltip.add(line("Місткість", cap + (cap == 1 ? " постріл" : " набоїв")));
-        if (spec.rpm() > 0) tooltip.add(line("Темп стрільби", spec.rpm() + " пострілів/хв"));
-        tooltip.add(line("Швидкість кулі", spec.velocity() + " м/с"));
-        tooltip.add(line("Дальність", spec.rangeM() + " м"));
-        tooltip.add(line("Вага", spec.weight() + " кг"));
-        if (spec.kind() != GunSpecs.Kind.DISPOSABLE) {
-            tooltip.add(line("Перезарядка", String.format("%.1f с", spec.reloadTicks() / 20.0)));
+    }
+
+    // ---------- встановлення великої зброї (Shift+ПКМ по блоку) ----------
+    @Override
+    public ActionResult useOnBlock(ItemUsageContext ctx) {
+        PlayerEntity player = ctx.getPlayer();
+        if (player == null || !Turrets.isTurret(spec.id()) || !player.isSneaking()) return ActionResult.PASS;
+        if (!ctx.getWorld().isClient) {
+            Turrets.place((ServerWorld) ctx.getWorld(), player, ctx.getStack(), ctx.getBlockPos().offset(ctx.getSide()),
+                spec, ammo(ctx.getStack()));
         }
-        for (String s : wrap(spec.reloadText(), 44)) tooltip.add(Text.literal(s).formatted(Formatting.GRAY));
-        tooltip.add(Text.literal(" "));
-        for (String s : wrap(spec.history(), 44)) tooltip.add(Text.literal(s).formatted(Formatting.DARK_GRAY));
-        tooltip.add(Text.literal(" "));
-        tooltip.add(Text.literal(ammoHint()).formatted(Formatting.YELLOW));
-    }
-
-    private String ammoHint() {
-        return switch (spec.kind()) {
-            case AUTO, SEMI -> "Shift+ПКМ - перезарядка (предмет «Магазин»)";
-            case LAUNCHER -> "Shift+ПКМ - зарядити (предмет «Граната / ракета»)";
-            case DISPOSABLE -> "ПКМ - постріл (одноразова)";
-        };
-    }
-
-    private static Text line(String k, String v) {
-        return Text.literal(k + ": ").formatted(Formatting.GRAY).append(Text.literal(v).formatted(Formatting.WHITE));
-    }
-
-    private static java.util.List<String> wrap(String s, int width) {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        StringBuilder cur = new StringBuilder();
-        for (String w : s.split(" ")) {
-            if (cur.length() > 0 && cur.length() + 1 + w.length() > width) {
-                out.add(cur.toString());
-                cur.setLength(0);
-            }
-            if (cur.length() > 0) cur.append(' ');
-            cur.append(w);
-        }
-        if (cur.length() > 0) out.add(cur.toString());
-        return out;
+        return ActionResult.SUCCESS;
     }
 
     // ---------- використання ----------
@@ -127,16 +98,13 @@ public class GunItem extends Item {
         boolean empty = ammo(stack) == 0;
         boolean disposable = spec.kind() == GunSpecs.Kind.DISPOSABLE;
 
-        if (!disposable && (player.isSneaking() || (empty && spec.kind() != GunSpecs.Kind.AUTO))) {
-            if (!world.isClient) {
-                if (!tryReload(world, player, stack)) click(world, player, stack);
-            }
+        // Shift+ПКМ - запасний спосіб перезарядки (основний - клавіша R)
+        if (!disposable && player.isSneaking()) {
+            if (!world.isClient) reloadByKey(player, stack);
             return ActionResult.FAIL;
         }
         if (empty) {
-            if (!world.isClient) {
-                if (disposable || !tryReload(world, player, stack)) click(world, player, stack);
-            }
+            if (!world.isClient) click(world, player, stack);
             return ActionResult.FAIL;
         }
         if (spec.kind() == GunSpecs.Kind.AUTO) {
@@ -154,7 +122,14 @@ public class GunItem extends Item {
         world.playSound(null, player.getX(), player.getY(), player.getZ(),
             SoundEvents.BLOCK_DISPENSER_FAIL, SoundCategory.PLAYERS, 1f, 1.5f);
         player.sendMessage(Text.literal(ammo(stack) > 0 ? "● Заряджено: " + ammo(stack) + " / " + spec.capacity()
-            : "● Розряджено - немає боєприпасів").formatted(ammo(stack) > 0 ? Formatting.GREEN : Formatting.RED), true);
+            : "● Розряджено - натисніть R").formatted(ammo(stack) > 0 ? Formatting.GREEN : Formatting.RED), true);
+    }
+
+    /** Перезарядка за клавішею R (викликається на сервері). */
+    public void reloadByKey(PlayerEntity player, ItemStack stack) {
+        if (spec.kind() == GunSpecs.Kind.DISPOSABLE) return;
+        if (player.getItemCooldownManager().isCoolingDown(stack)) return;
+        if (!tryReload(player.getWorld(), player, stack)) click(player.getWorld(), player, stack);
     }
 
     private boolean tryReload(World world, PlayerEntity player, ItemStack gun) {
@@ -184,7 +159,7 @@ public class GunItem extends Item {
         gun.set(DataComponentTypes.CUSTOM_MODEL_DATA,
             new CustomModelDataComponent(List.of(1.0f), List.of(), List.of(), List.of()));
         world.playSound(null, player.getX(), player.getY(), player.getZ(),
-            SoundEvents.BLOCK_PISTON_CONTRACT, SoundCategory.PLAYERS, 1f, 1.6f);
+            SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN, SoundCategory.PLAYERS, 1.2f, 1.5f);
         player.sendMessage(Text.literal("● Перезарядка... " + String.format("%.1f с", spec.reloadTicks() / 20.0))
             .formatted(Formatting.YELLOW), true);
         return true;
@@ -197,6 +172,12 @@ public class GunItem extends Item {
         if (c != null && !c.floats().isEmpty()
             && !(entity instanceof PlayerEntity p && p.getItemCooldownManager().isCoolingDown(stack))) {
             stack.remove(DataComponentTypes.CUSTOM_MODEL_DATA);
+            if (entity instanceof PlayerEntity p) {
+                world.playSound(null, p.getX(), p.getY(), p.getZ(),
+                    SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.PLAYERS, 1.2f, 1.0f);
+                world.playSound(null, p.getX(), p.getY(), p.getZ(),
+                    SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE, SoundCategory.PLAYERS, 1.2f, 1.7f);
+            }
         }
     }
 
@@ -232,6 +213,11 @@ public class GunItem extends Item {
     // ---------- постріл ----------
     private void shoot(ServerWorld world, PlayerEntity player, ItemStack stack) {
         if (!player.isCreative()) setAmmo(stack, ammo(stack) - 1);
+        bullet(world, player, spec, null);
+    }
+
+    /** Один постріл; muzzleOverride - точка дула (для встановленої зброї), інакше - від гравця. */
+    public static void bullet(ServerWorld world, PlayerEntity player, GunSpecs.Spec spec, Vec3d muzzleOverride) {
 
         Vec3d dir = player.getRotationVec(1.0f);
         if (spec.spread() > 0) {
@@ -241,7 +227,7 @@ public class GunItem extends Item {
         }
         double range = Math.max(30.0, Math.min(128.0, spec.rangeM()));
         Ballistics.Hit hit = Ballistics.trace(world, player, dir, range);
-        Vec3d muzzle = Ballistics.muzzle(player, dir);
+        Vec3d muzzle = muzzleOverride != null ? muzzleOverride : Ballistics.muzzle(player, dir);
         boolean heavy = spec.kind() == GunSpecs.Kind.LAUNCHER || spec.kind() == GunSpecs.Kind.DISPOSABLE;
 
         if (!heavy && hit.entity() != null) {
