@@ -12,6 +12,7 @@ jobs:
       - run: python tools/make_textures.py
       - run: python tools/make_shotgun_model.py
       - run: python tools/make_guns.py
+      - run: python tools/make_drones.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
