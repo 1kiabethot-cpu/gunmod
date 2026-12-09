@@ -88,5 +88,6 @@ for i, fn in enumerate(("uk_ua.json", "en_us.json")):
     p = os.path.join(A, "lang", fn)
     L = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
     for gid, n in NAMES.items(): L["item.gunmod." + gid] = n[i]
+    L["key.gunmod.drone_exit"] = ["Відключити дрон", "Disconnect drone"][i]
     json.dump(L, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("ok", len(D), "items")
