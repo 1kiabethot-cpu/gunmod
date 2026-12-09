@@ -59,7 +59,7 @@ public final class ModContent {
     public static final Map<String, Item> DRONES = new LinkedHashMap<>();
     static {
         for (String d : new String[] {"drone_sun_octa", "drone_octopus", "drone_sting", "drone_merops"}) {
-            DRONES.put(d, registerItem(d, Item::new, new Item.Settings().maxCount(1)));
+            DRONES.put(d, registerItem(d, st -> new DroneItem(st, d), new Item.Settings().maxCount(1)));
         }
     }
 
@@ -94,6 +94,7 @@ public final class ModContent {
     public static void init() {
         Turrets.init();
         GunControls.init();
+        Drones.init();
         Registry.register(Registries.ITEM_GROUP,
             RegistryKey.of(RegistryKeys.ITEM_GROUP, GunMod.id("gunmod")),
             FabricItemGroup.builder()
