@@ -1,5 +1,6 @@
 package com.example.gunmod;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -16,7 +17,33 @@ public class TabletScreen extends Screen {
         new App("Цілі", 0xFFC62828, "Ц", "Захоплення цілей для дрона-камікадзе (скоро)."),
         new App("Налаштування", 0xFF455A64, "Н", "Яскравість, мова, чутливість керування (скоро)."),
     };
-    private static final String[] DRONES = {"P1 Sun Octa", "Octopus-100", "Sting", "Merops"};
+    private static String[][] list = new String[0][];
+    private int ticks = 0;
+
+    public static void setList(String data) {
+        if (data.isEmpty()) {
+            list = new String[0][];
+            return;
+        }
+        String[] rows = data.split(";");
+        list = new String[rows.length][];
+        for (int i = 0; i < rows.length; i++) list[i] = rows[i].split(",");
+    }
+
+    private static String droneName(String type) {
+        return switch (type) {
+            case "drone_sun_octa" -> "P1 Sun Octa";
+            case "drone_octopus" -> "Octopus-100";
+            case "drone_sting" -> "Sting";
+            case "drone_merops" -> "Merops";
+            default -> type;
+        };
+    }
+
+    @Override
+    public void tick() {
+        if (open == 0 && ticks++ % 10 == 0) ClientPlayNetworking.send(new Drones.ListReq());
+    }
 
     private int open = -1; // -1 - головний екран
 
@@ -66,11 +93,20 @@ public class TabletScreen extends Screen {
             ctx.drawText(textRenderer, Text.literal("◀ " + a.name()), x + 8, y + 20, 0xFFFFFFFF, false);
             ctx.drawText(textRenderer, Text.literal(a.info()), x + 8, y + 42, 0xFFCCCCCC, false);
             if (open == 0) {
-                for (int i = 0; i < DRONES.length; i++) {
+                if (list.length == 0) {
+                    ctx.drawText(textRenderer, Text.literal("Дронів поруч немає (до 64 блоків)."), x + 8, y + 70, 0xFFFF8A80, false);
+                }
+                for (int i = 0; i < Math.min(4, list.length); i++) {
                     int ry = y + 62 + i * 24;
+                    String[] r = list[i];
                     ctx.fill(x + 8, ry, x + 252, ry + 20, 0xFF14293A);
-                    ctx.drawText(textRenderer, Text.literal(DRONES[i]), x + 14, ry + 6, 0xFFFFFFFF, false);
-                    ctx.drawText(textRenderer, Text.literal("● немає зв'язку"), x + 160, ry + 6, 0xFFFF5252, false);
+                    ctx.drawText(textRenderer, Text.literal(droneName(r[1])), x + 12, ry + 2, 0xFFFFFFFF, false);
+                    ctx.drawText(textRenderer, Text.literal(r[2] + " м  " + r[3] + "%" + (r[4].equals("F") ? "  в польоті" : "")),
+                        x + 12, ry + 11, r[4].equals("F") ? 0xFF7CFC9A : 0xFFB0BEC5, false);
+                    ctx.fill(x + 150, ry + 3, x + 206, ry + 17, 0xFF2E7D32);
+                    ctx.drawText(textRenderer, Text.literal("Підключ."), x + 154, ry + 7, 0xFFFFFFFF, false);
+                    ctx.fill(x + 210, ry + 3, x + 250, ry + 17, 0xFF8D6E63);
+                    ctx.drawText(textRenderer, Text.literal("Забрати"), x + 212, ry + 7, 0xFFFFFFFF, false);
                 }
             }
         }
@@ -91,12 +127,28 @@ public class TabletScreen extends Screen {
             for (int i = 0; i < APPS.length; i++) {
                 if (mx >= appX(i) && mx < appX(i) + 40 && my >= appY(i) && my < appY(i) + 40) {
                     open = i;
+                    ticks = 0;
                     return true;
                 }
             }
         } else if (my >= y + 14 && my < y + 34 && mx >= x && mx < x + 80) {
             open = -1;
             return true;
+        } else if (open == 0) {
+            for (int i = 0; i < Math.min(4, list.length); i++) {
+                int ry = y + 62 + i * 24;
+                if (my >= ry + 3 && my < ry + 17) {
+                    if (mx >= x + 150 && mx < x + 206) {
+                        ClientPlayNetworking.send(new Drones.Connect(list[i][0]));
+                        close();
+                        return true;
+                    }
+                    if (mx >= x + 210 && mx < x + 250) {
+                        ClientPlayNetworking.send(new Drones.Recall(list[i][0]));
+                        return true;
+                    }
+                }
+            }
         }
         return super.mouseClicked(mx, my, button);
     }
