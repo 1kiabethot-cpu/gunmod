@@ -16,6 +16,36 @@ import net.minecraft.entity.effect.StatusEffects;
 public class GunModClient implements ClientModInitializer {
     private static KeyBinding reloadKey, droneExitKey;
     public static boolean droneActive = false;
+    private static int pendingCam = -1, pendingTicks = 0, fade = 99;
+    private static net.minecraft.entity.Entity camEntity;
+
+    /** Камера дрона: знайти сутність і крутити її разом із мишею гравця (щокадру). */
+    private static void syncCam() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.player == null) return;
+        if (pendingCam >= 0) {
+            net.minecraft.entity.Entity e = mc.world.getEntityById(pendingCam);
+            if (e != null) {
+                camEntity = e;
+                pendingCam = -1;
+                mc.setCameraEntity(e);
+            } else if (--pendingTicks <= 0) {
+                pendingCam = -1;
+                droneActive = false;
+            }
+        }
+        if (droneActive && camEntity != null && !camEntity.isRemoved()) {
+            float yaw = mc.player.getYaw(), pitch = mc.player.getPitch();
+            camEntity.setYaw(yaw);
+            camEntity.setPitch(pitch);
+            camEntity.prevYaw = yaw;
+            camEntity.prevPitch = pitch;
+        } else if (droneActive && camEntity != null) {
+            camEntity = null;
+            mc.setCameraEntity(mc.player);
+            droneActive = false;
+        }
+    }
 
     @Override
     public void onInitializeClient() {
@@ -36,12 +66,29 @@ public class GunModClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Drones.Cam.ID, (payload, context) -> {
             MinecraftClient mc = context.client();
             if (mc.world == null || mc.player == null) return;
-            if (payload.entityIdPlusOne() > 0 && mc.world.getEntityById(payload.entityIdPlusOne() - 1) != null) {
-                mc.setCameraEntity(mc.world.getEntityById(payload.entityIdPlusOne() - 1));
+            fade = 0;
+            if (payload.entityIdPlusOne() > 0) {
+                pendingCam = payload.entityIdPlusOne() - 1;
+                pendingTicks = 60;
                 droneActive = true;
             } else {
+                pendingCam = -1;
+                camEntity = null;
                 mc.setCameraEntity(mc.player);
                 droneActive = false;
+            }
+        });
+        // анімація підключення: затемнення, що розсіюється
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((ctx, tc) -> {
+            syncCam();
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (fade < 24) {
+                float k = 1f - fade / 24f;
+                int al = (int) (255 * k * k);
+                ctx.fill(0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), al << 24);
+                if (fade < 14 && droneActive)
+                    ctx.drawCenteredTextWithShadow(mc.textRenderer, net.minecraft.text.Text.literal("Підключення до дрона..."),
+                        ctx.getScaledWindowWidth() / 2, ctx.getScaledWindowHeight() / 2 - 4, 0xFFFFFF | (al << 24));
             }
         });
 
@@ -50,6 +97,8 @@ public class GunModClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;
+            if (fade < 99) fade++;
+            syncCam();
             boolean gun = client.player.getMainHandStack().getItem() instanceof GunItem;
             while (reloadKey.wasPressed()) {
                 if (gun && client.currentScreen == null) ClientPlayNetworking.send(new GunControls.ReloadPayload());
