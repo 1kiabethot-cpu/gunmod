@@ -257,6 +257,10 @@ public final class Drones {
     }
 
     // ---------- симуляція ----------
+    private static Box boxAt(double x, double y, double z) {
+        return new Box(x - 0.3, y - 0.15, z - 0.3, x + 0.3, y + 0.15, z + 0.3);
+    }
+
     private static void step(Drone d) {
         ServerWorld w = d.world;
         Entity ent = w.getEntity(d.id);
@@ -311,26 +315,29 @@ public final class Drones {
             d.battery = Math.min(t.bat(), d.battery + 2);
         }
         double sp = v.length();
-        Vec3d from = new Vec3d(d.x, d.y, d.z);
+        if (!w.isSpaceEmpty(boxAt(d.x, d.y, d.z))) {
+            d.y += 0.12; // вибратись із блока
+            v = Vec3d.ZERO;
+            sp = 0;
+        }
         if (sp > 1e-4) {
-            Vec3d probe = from.add(v.normalize().multiply(sp + 0.45));
-            BlockHitResult hr = w.raycast(new RaycastContext(from, probe, RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.NONE, ent));
-            boolean hitBlock = hr.getType() != HitResult.Type.MISS;
-            Vec3d to = from.add(v);
+            Vec3d to = new Vec3d(d.x + v.x, d.y + v.y, d.z + v.z);
             boolean hitEntity = pilot != null && sp >= 0.25 && !w.getOtherEntities(null, new Box(to, to).expand(0.8),
                 e -> e instanceof LivingEntity && e.isAlive() && !e.getUuid().equals(d.pilot)).isEmpty();
-            if (pilot != null && sp >= 0.3 && hitBlock || hitEntity) {
+            boolean blocked = false;
+            double nx = d.x + v.x;
+            if (w.isSpaceEmpty(boxAt(nx, d.y, d.z))) d.x = nx; else { blocked = true; v = new Vec3d(0, v.y, v.z); }
+            double ny = d.y + v.y;
+            if (w.isSpaceEmpty(boxAt(d.x, ny, d.z))) d.y = ny; else {
+                blocked = true;
+                if (d.pilot == null && v.y < 0) d.landed = true;
+                v = new Vec3d(v.x, 0, v.z);
+            }
+            double nz = d.z + v.z;
+            if (w.isSpaceEmpty(boxAt(d.x, d.y, nz))) d.z = nz; else { blocked = true; v = new Vec3d(v.x, v.y, 0); }
+            if (pilot != null && ((blocked && sp >= 0.3) || hitEntity)) {
                 explode(d, pilot);
                 return;
-            }
-            if (hitBlock) {
-                if (d.pilot == null && v.y < 0) d.landed = true;
-                v = Vec3d.ZERO;
-            } else {
-                d.x = to.x;
-                d.y = to.y;
-                d.z = to.z;
             }
         }
         d.vx = v.x;
@@ -341,8 +348,13 @@ public final class Drones {
             Entity c = w.getEntity(d.cam);
             if (c != null) {
                 double yr = Math.toRadians(d.yaw), pr = Math.toRadians(d.pitch);
-                Vec3d fwd = new Vec3d(-Math.sin(yr) * Math.cos(pr), -Math.sin(pr), Math.cos(yr) * Math.cos(pr)).multiply(0.9);
-                c.refreshPositionAndAngles(d.x + fwd.x, d.y + fwd.y, d.z + fwd.z, d.yaw, d.pitch);
+                Vec3d fwd = new Vec3d(-Math.sin(yr) * Math.cos(pr), -Math.sin(pr), Math.cos(yr) * Math.cos(pr));
+                Vec3d o = new Vec3d(d.x, d.y, d.z);
+                Vec3d tgt = o.add(fwd.multiply(0.5));
+                BlockHitResult ch = w.raycast(new RaycastContext(o, tgt, RaycastContext.ShapeType.COLLIDER,
+                    RaycastContext.FluidHandling.NONE, c));
+                if (ch.getType() != HitResult.Type.MISS) tgt = o; // камера не заходить у блоки
+                c.refreshPositionAndAngles(tgt.x, tgt.y, tgt.z, d.yaw, d.pitch);
             }
         }
     }
